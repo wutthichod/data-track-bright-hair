@@ -6,7 +6,7 @@
 --   mart.daily_features    1 row = 1 calendar day    (goal 2: outside factors)
 --   mart.monthly_channels  1 row = 1 month           (goal 1: platforms / channels)
 --   mart.mkt_link_performance / mkt_booking_channel / mkt_signup_source / mkt_promo_followup
---                          Bright Hub 2026 aggregates (goal 1); see docs/mart_hub_marketing.md
+--                          Bright Hub 2026 aggregates (goal 1); see docs/mart.md
 -- Study period: 2022-08-01 .. 2026-10-31.
 CREATE SCHEMA IF NOT EXISTS mart;
 BEGIN TRANSACTION;
