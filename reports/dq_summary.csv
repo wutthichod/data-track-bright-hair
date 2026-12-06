@@ -44,3 +44,10 @@ V08,error,flag,0,bills,"request_tag in (R, N) or NULL",
 V09,warn,flag,0,bill_items,qty > 0,
 V10,warn,flag,0,customers,pos_visit_days <= pos_bills,
 V11,info,flag,350,bills,zero-value bill (free service),B000422 | B000523 | B000728 | B000836 | B000919
+X01,error,exclude,0,dim_date_external,date is unique,
+X02,error,exclude,0,dim_date_external,every day from first to last bill date has a row,
+X03,error,exclude,0,dim_date_external,"calendar columns agree with date (month, dow, weekend)",
+X04,warn,flag,0,dim_date_external,"value outside expected range (temp, rain, humidity)",
+X05,error,exclude,0,dim_date_external,required column is NULL,
+X06,info,flag,15,dim_date_external,gfs_rain_open_mm missing (source gap) - use ECMWF/ens,2022-11-30 | 2022-12-01 | 2022-12-02 | 2022-12-03 | 2022-12-04
+X07,info,flag,6,bills,no-bill day (C01) not explained by holiday/long break,2022-08-15 | 2023-03-26 | 2024-08-15 | 2025-09-26 | 2025-10-06
