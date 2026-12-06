@@ -1,4 +1,6 @@
-# Mart tables — Bright Hub marketing (sql/07_hub_marketing.sql)
+# Mart tables — Bright Hub marketing
+
+Built like every other source: raw in `sql/01_load_raw.sql` → clean in `sql/02_stage.sql` (`stg.hub_*`, `clean_text`) → DQ rules M03 / H01 / H02 in `sql/04_dq.sql` → mart in `sql/06_mart.sql` (section 6.6).
 
 Four small tables from the Bright Hub marketing pages, exported 2026-12-06. They are
 **aggregates for 2026 only**: no dates, no customer rows, so they cannot be joined to
