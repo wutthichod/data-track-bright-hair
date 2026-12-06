@@ -1,0 +1,12 @@
+﻿file,hub_page,compare_to,rows,cols,date_min,date_max,columns,sha256
+booking-channels.csv,/th/hub/marketing/channels · ทุกช่องทาง,NEW,11,8,,,ช่องทาง|จอง|จองออนไลน์|มาจริง|ยกเลิก/ไม่มา|ลูกค้าใหม่|ลูกค้า|ยอดขาย 30 วัน,b1bbb9769ce28b70
+channels.csv,/th/hub/uploads/download  · ช่องทางที่ลูกค้าจอง,case study channels.csv,40,15,2023-07,2026-11,M|ym|LINE|days|IG/FB|โทร|Nรวม|Rรวม|Total Money|ช่าง|รวมBooking|คูปอง Gowabi|หน้าร้าน|รวมลูกค้า|คูปองแทนเงินสด,4d4b8ca70449900b
+items.csv,/th/hub/uploads/download  · รายการในบิล (items),case study bill_items.csv,97882,9,2022-08-01,2026-11-28,order_id|date|staff|rn|category|subcategory|item|qty|revenue,c779d0b7c2eab703
+marketing_cost.csv,/th/hub/uploads/download  · ต้นทุนการตลาดรายเดือน,case study marketing_ads.csv,34,7,2023-12,2026-09,Meta Ads|Google Ads|TikTok Ads|เดือน|ฟรีแลนซ์|โฆษณาอื่น|ที่มา (est = ประมาณ),0a45ae2f01080f49
+monthly-summary.csv,/th/hub/uploads/download  · สรุปรายเดือน,case study monthly_summary.csv,52,14,2022-08,2026-11,month|days_with_bills|revenue|revenue_per_day|bills|customers|new_customers|new_first_bill_R|new_first_bill_N|customers_R|customers_N|bills_R|bills_N|discount,97d869a697388749
+orders.csv,/th/hub/uploads/download  · บิล (orders),case study bills.csv,80885,12,2022-08-01,2026-11-28,order_id|date|hour|minutes|stylist|rn|customer_code|total|discount|main_service|category|items,07941a39c13f81d7
+promo-results.csv,/th/hub/marketing/promos  · แต่ละโปร/คูปอง (ทั้งหมด),NEW (aggregate of promotions + 30-day follow-up),84,7,,,ประเภท|โปร / แคมเปญ|ครั้ง|ลูกค้า|ส่วนลด|ยอดบิล|ใช้จ่ายต่อ 30 วัน,3e63124910d85b5e
+promos.csv,/th/hub/uploads/download  · โปร / คูปอง / สิทธิ์สมาชิก,case study promotions.csv,19771,7,2022-08-02,2026-11-28,order_id|date|kind|action|campaign|tier|discount,55ef619b53452f75
+signup-heard-from.csv,/th/hub/marketing/channels · สมาชิกใหม่รู้จักเราจากไหน,NEW,14,2,,,ช่องทาง|คน,65cbf14cb51ed7bb
+targets.csv,/th/hub/uploads/download  · เป้ายอดขายรายเดือน,NEW (not used in pipeline),12,4,1,12,year|month|original_target|revised_target,6b00e22e7f56c299
+tracked-links.csv,"/th/hub/marketing/links   · ลิงก์ติดตามทั้งหมด (ทั้งหมด, 90 วัน)",NEW,69,9,,,แคมเปญ|ลิงก์|ลิงก์สั้น|คลิก|ผู้เข้าชม|สมัคร|จอง|มาจริง|ยอดขาย 90 วัน,67d1aed98616c4ba

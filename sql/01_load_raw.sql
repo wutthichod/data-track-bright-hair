@@ -89,6 +89,35 @@ SELECT * FROM raw_csv('data/raw/sponsorships.csv', {
   'stage':'VARCHAR', 'coupon_face_value_thb':'DOUBLE', 'water_packs':'DOUBLE',
   'cash_thb':'DOUBLE', 'total_value_thb':'DOUBLE', 'content_delivered':'BOOLEAN'});
 
+-- ── Bright Hub marketing exports (2026 only, page-level aggregates) ─────
+-- data/hub/tracked-links.csv     /th/hub/marketing/links    period ทั้งหมด, follow-up 90 days
+-- data/hub/booking-channels.csv  /th/hub/marketing/channels period ปี 2569, follow-up 30 days
+-- data/hub/signup-heard-from.csv /th/hub/marketing/channels period ปี 2569
+-- data/hub/promo-results.csv     /th/hub/marketing/promos   period ทั้งหมด, follow-up 30 days
+-- Exported 2026-12-06. No dates and no customer rows. Mapped by header name (types=).
+CREATE OR REPLACE TABLE raw.hub_tracked_links AS
+SELECT * RENAME (filename AS _source_file), row_number() OVER () AS _row_num, now() AS _loaded_at
+FROM read_csv('data/hub/tracked-links.csv', header=true, delim=',', quote='"', escape='"', filename=true, types={
+  'แคมเปญ':'VARCHAR', 'ลิงก์':'VARCHAR', 'ลิงก์สั้น':'VARCHAR', 'คลิก':'INTEGER', 'ผู้เข้าชม':'INTEGER',
+  'สมัคร':'INTEGER', 'จอง':'INTEGER', 'มาจริง':'INTEGER', 'ยอดขาย 90 วัน':'DOUBLE'});
+
+CREATE OR REPLACE TABLE raw.hub_booking_channels AS
+SELECT * RENAME (filename AS _source_file), row_number() OVER () AS _row_num, now() AS _loaded_at
+FROM read_csv('data/hub/booking-channels.csv', header=true, delim=',', quote='"', escape='"', filename=true, types={
+  'ช่องทาง':'VARCHAR', 'จอง':'INTEGER', 'จองออนไลน์':'INTEGER', 'มาจริง':'INTEGER', 'ยกเลิก/ไม่มา':'INTEGER',
+  'ลูกค้าใหม่':'INTEGER', 'ลูกค้า':'INTEGER', 'ยอดขาย 30 วัน':'DOUBLE'});
+
+CREATE OR REPLACE TABLE raw.hub_signup_heard_from AS
+SELECT * RENAME (filename AS _source_file), row_number() OVER () AS _row_num, now() AS _loaded_at
+FROM read_csv('data/hub/signup-heard-from.csv', header=true, delim=',', quote='"', escape='"', filename=true, types={
+  'ช่องทาง':'VARCHAR', 'คน':'INTEGER'});
+
+CREATE OR REPLACE TABLE raw.hub_promo_results AS
+SELECT * RENAME (filename AS _source_file), row_number() OVER () AS _row_num, now() AS _loaded_at
+FROM read_csv('data/hub/promo-results.csv', header=true, delim=',', quote='"', escape='"', filename=true, types={
+  'ประเภท':'VARCHAR', 'โปร / แคมเปญ':'VARCHAR', 'ครั้ง':'INTEGER', 'ลูกค้า':'INTEGER', 'ส่วนลด':'DOUBLE',
+  'ยอดบิล':'DOUBLE', 'ใช้จ่ายต่อ 30 วัน':'DOUBLE'});
+
 -- ── Documentation ─────────────────────────────────────────────────────
 CREATE OR REPLACE TABLE raw.readme AS
 SELECT filename AS _source_file, content, now() AS _loaded_at

@@ -5,6 +5,8 @@
 --   mart.dim_customer      1 row = 1 customer        (goal 1: return rate)
 --   mart.daily_features    1 row = 1 calendar day    (goal 2: outside factors)
 --   mart.monthly_channels  1 row = 1 month           (goal 1: platforms / channels)
+--   mart.mkt_link_performance / mkt_booking_channel / mkt_signup_source / mkt_promo_followup
+--                          Bright Hub 2026 aggregates (goal 1); see docs/mart.md
 -- Study period: 2022-08-01 .. 2026-10-31.
 CREATE SCHEMA IF NOT EXISTS mart;
 BEGIN TRANSACTION;
@@ -299,7 +301,44 @@ LEFT JOIN bill_m bm           USING (month)
 LEFT JOIN month_dq d          USING (month)
 WHERE m.month <= study_end();
 
--- ── 6.6 Checks: fail the run if marts don't reconcile with stg ────────
+-- ── 6.6 Bright Hub marketing (2026 aggregates; not joinable to bills/customers) ──
+CREATE OR REPLACE TABLE mart.mkt_link_performance AS
+SELECT link_row_id, link_campaign, link_placement, link_code, short_url, platform_guess, is_paid_ad_link,
+       clicks, visitors_cookie, signups, bookings, visits, revenue_90d_thb,
+       round(visits / NULLIF(bookings, 0), 3)        AS show_rate,
+       round(bookings / NULLIF(clicks, 0), 4)        AS booking_per_click,
+       round(revenue_90d_thb / NULLIF(visits, 0), 0) AS revenue_per_visit_thb,
+       export_date, period, followup_days
+FROM stg.hub_tracked_links;
+
+CREATE OR REPLACE TABLE mart.mkt_booking_channel AS
+SELECT channel, channel_th, bookings, bookings_online, visits, cancelled_no_show, new_customers, customers,
+       revenue_30d_thb,
+       round(visits / NULLIF(bookings, 0), 3)            AS show_rate,
+       round(new_customers / NULLIF(customers, 0), 3)    AS new_customer_share,
+       round(revenue_30d_thb / NULLIF(customers, 0), 0)  AS revenue_30d_per_customer_thb,
+       round(bookings / sum(bookings) OVER (), 3)        AS booking_share,
+       export_date, period, followup_days
+FROM stg.hub_booking_channels;
+
+CREATE OR REPLACE TABLE mart.mkt_signup_source AS
+SELECT heard_from, heard_from_th, members, is_marketing_source,
+       round(members / sum(members) FILTER (WHERE is_marketing_source) OVER (), 3) AS share_of_marketing_answers,
+       export_date, period
+FROM stg.hub_signup_heard_from;
+
+-- Hub's own 30-day follow-up per promotion, with the team's campaign family / goal
+CREATE OR REPLACE TABLE mart.mkt_promo_followup AS
+SELECT h.kind, h.campaign, m.campaign_clean, m.campaign_family, m.campaign_goal,
+       h.uses, h.customers, h.discount_thb, h.bill_total_thb, h.spend_next_30d_thb,
+       round(h.spend_next_30d_thb / NULLIF(h.discount_thb, 0), 2) AS spend_30d_per_discount_baht,
+       round(h.discount_thb / NULLIF(h.bill_total_thb + h.discount_thb, 0), 3) AS discount_rate,
+       m.campaign IS NOT NULL AS in_campaign_map,
+       h.export_date, h.period, h.followup_days
+FROM stg.hub_promo_results h
+LEFT JOIN stg.campaign_map m ON m.campaign = h.campaign;   -- same key as fct_promo_use
+
+-- ── 6.7 Checks: fail the run if marts don't reconcile with stg ────────
 SELECT CASE WHEN (SELECT count(*) FROM mart.fct_bill) <> (SELECT count(*) FROM stg.bills)
             THEN error('fct_bill row count <> stg.bills') END;
 SELECT CASE WHEN abs((SELECT sum(total_thb) FROM mart.fct_bill) - (SELECT sum(total_thb) FROM stg.bills)) > 1
@@ -321,5 +360,14 @@ SELECT CASE WHEN (SELECT sum(new_customers) FROM mart.daily_features)
             THEN error('new customers by day <> customers with a first visit') END;
 SELECT CASE WHEN (SELECT count(*) FROM mart.monthly_channels) <> (SELECT count(*) FROM stg.monthly_summary)
             THEN error('monthly_channels row count <> stg.monthly_summary') END;
+
+SELECT CASE WHEN (SELECT count(*) FROM mart.mkt_link_performance) <> (SELECT count(*) FROM stg.hub_tracked_links)
+            THEN error('mkt_link_performance row count <> stg.hub_tracked_links') END;
+SELECT CASE WHEN (SELECT count(*) FROM mart.mkt_booking_channel) <> (SELECT count(*) FROM stg.hub_booking_channels)
+            THEN error('mkt_booking_channel row count <> stg.hub_booking_channels') END;
+SELECT CASE WHEN (SELECT count(*) FROM mart.mkt_signup_source) <> (SELECT count(*) FROM stg.hub_signup_heard_from)
+            THEN error('mkt_signup_source row count <> stg.hub_signup_heard_from') END;
+SELECT CASE WHEN (SELECT count(*) FROM mart.mkt_promo_followup) <> (SELECT count(*) FROM stg.hub_promo_results)
+            THEN error('mkt_promo_followup row count <> stg.hub_promo_results') END;
 
 COMMIT;

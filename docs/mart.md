@@ -7,6 +7,10 @@
 | dim_customer | Every customer: when they first came, how they came, and whether they came back |
 | daily_features | Every day: shop totals plus calendar, holidays, Chula term, events and weather |
 | monthly_channels | Every month: shop totals plus booking channels, ad spend, sponsorships and campaign mix |
+| mkt_link_performance | Every tracking link (Bright Hub, 2026): clicks, bookings, visits and 90-day revenue |
+| mkt_booking_channel | Every booking channel (Bright Hub, 2026): bookings, show rate, new customers, 30-day revenue |
+| mkt_signup_source | Every answer to "how did you hear about us" at member signup (Bright Hub, 2026) |
+| mkt_promo_followup | Every promotion / coupon (Bright Hub): uses, discount and spend in the next 30 days |
 
 ## fct_bill (1 row = 1 bill)
 
@@ -275,3 +279,117 @@ One row for every month from 2022-08 to 2026-10 (51). Use it for booking channel
 | dq_channel_sum_mismatch | true if booking channels don't add up to booking_total |
 | dq_money_mismatch | true if channel money is more than 2% off revenue |
 | dq_nr_mismatch | true if R + N ≠ customers_total |
+
+## Bright Hub marketing tables (mkt_*)
+
+Four tables from the shop's Bright Hub marketing pages, exported 2026-12-06 (files in
+`data/hub/`). They are built like every other source: raw (`01`) → clean (`02`,
+`stg.hub_*`) → data-quality rules M03 / H01 / H02 (`04`) → mart (`06`).
+
+They are **totals for the whole period, not rows per bill or customer**, so they have no
+dates and cannot be joined to `fct_bill` or `dim_customer`. Hub booking data only exists
+for 2026. Use them to compare links, channels and promotions side by side.
+
+How Hub counts: a booking is credited to the **last** link or channel before booking; a
+new customer to the **first** link that brought them; link "visitors" are only people
+who accepted cookies (so clicks are much higher than visitors). Revenue is the POS spend
+of those customers in the follow-up window. Links use 90 days, channels and promotions
+use 30 days, so don't compare revenue across these tables directly.
+
+Source column: **Hub** = number or text exported from the Hub page (only renamed and
+cleaned), **calc** = calculated in this pipeline, **seed** = from `seeds/campaign_map.csv`,
+**load** = set when loading the file.
+
+## mkt_link_performance (1 row = 1 tracking link)
+
+One row for every tracking link (69) from Hub page *Marketing › Campaigns & links*
+(`/th/hub/marketing/links`, period: all, follow-up 90 days). Links with 0 bookings are
+often "not measurable" rather than "did not work": paid-ad clicks rarely accept cookies
+and ads have no UTM yet (DQ rule H02 lists them).
+
+| Column | Source | Meaning |
+|---|---|---|
+| link_row_id | calc | Row number in the export (Hub gives no link ID) |
+| link_campaign | Hub | Name the marketing team gave the link (a post, ad or placement — not a POS promotion) |
+| link_placement | Hub | Extra label, often empty |
+| link_code | calc | Short-link code taken from the URL |
+| short_url | Hub | Full short link, e.g. brighthairstudio.com/t/… |
+| platform_guess | calc | Platform guessed from the link name (line, facebook, instagram, tiktok, google, chatgpt, sponsor_partner, other). The export has no channel column — check with the marketing team |
+| is_paid_ad_link | calc | true if the name says "ads" or "แอด" |
+| clicks | Hub | Times the link was opened (includes ad and bot clicks) |
+| visitors_cookie | Hub | Different visitors who accepted cookies |
+| signups | Hub | Member signups after coming from the link |
+| bookings | Hub | Bookings credited to this link (last link before booking) |
+| visits | Hub | Bookings where the customer came |
+| revenue_90d_thb | Hub | POS spend of these customers in 90 days, baht |
+| show_rate | calc | visits ÷ bookings |
+| booking_per_click | calc | bookings ÷ clicks |
+| revenue_per_visit_thb | calc | revenue_90d_thb ÷ visits, baht |
+| export_date | load | 2026-12-06 |
+| period | load | all |
+| followup_days | load | 90 |
+
+## mkt_booking_channel (1 row = 1 booking channel)
+
+One row for every booking channel (11) from Hub page *Marketing › Where customers come
+from* (`/th/hub/marketing/channels`, period: 2026, follow-up 30 days).
+
+| Column | Source | Meaning |
+|---|---|---|
+| channel | calc | line_oa, walk_in, phone, facebook_organic, instagram_organic, tiktok_organic, google_search_organic, web_direct, referral_other_web, sponsor_booth, or other |
+| channel_th | Hub | Channel name as shown in Hub |
+| bookings | Hub | Bookings (same customer same day = 1, rescheduled not counted twice) |
+| bookings_online | Hub | Part of bookings made online |
+| visits | Hub | Bookings where the customer came |
+| cancelled_no_show | Hub | Bookings cancelled or not attended |
+| new_customers | Hub | First booking with no earlier POS bill |
+| customers | Hub | Different customers |
+| revenue_30d_thb | Hub | POS spend in 30 days after the first 2026 booking, baht |
+| show_rate | calc | visits ÷ bookings |
+| new_customer_share | calc | new_customers ÷ customers |
+| revenue_30d_per_customer_thb | calc | revenue_30d_thb ÷ customers, baht |
+| booking_share | calc | bookings ÷ bookings of all channels |
+| export_date | load | 2026-12-06 |
+| period | load | 2026 |
+| followup_days | load | 30 |
+
+## mkt_signup_source (1 row = 1 answer)
+
+One row for every answer (14) to "how did you hear about us" at member signup, from the
+same Hub page (period: 2026). Members can tick more than one answer and about 41% of
+new members answered, so totals are higher than the number of people.
+
+| Column | Source | Meaning |
+|---|---|---|
+| heard_from | calc | Answer key, e.g. walk_by_nearby, friend_referral, tiktok, existing_customer |
+| heard_from_th | Hub | Answer as shown in Hub |
+| members | Hub | People who ticked this answer |
+| is_marketing_source | calc | false for "already a customer" and "followed my stylist" |
+| share_of_marketing_answers | calc | members ÷ all answers that are marketing sources |
+| export_date | load | 2026-12-06 |
+| period | load | 2026 |
+
+## mkt_promo_followup (1 row = 1 promotion / coupon)
+
+One row for every promotion or coupon (84) from Hub page *Marketing › Coupon & discount
+results* (`/th/hub/marketing/promos`, period: all, follow-up 30 days), joined to
+`seeds/campaign_map.csv` with the same campaign key as `fct_promo_use`.
+
+| Column | Source | Meaning |
+|---|---|---|
+| kind | calc | store_discount, member_benefit, package, or coupon_reward (same as fct_promo_use) |
+| campaign | Hub | Promotion name (cleaned) |
+| campaign_clean | seed | Cleaned campaign name |
+| campaign_family | seed | Campaign type |
+| campaign_goal | seed | acquisition, retention, traffic, upsell, manual, or other |
+| uses | Hub | Times used |
+| customers | Hub | Different customers who used it |
+| discount_thb | Hub | Total discount, baht |
+| bill_total_thb | Hub | Amount paid on bills that used it (after discount), baht |
+| spend_next_30d_thb | Hub | What these customers spent in the 30 days after using it, baht |
+| spend_30d_per_discount_baht | calc | spend_next_30d_thb ÷ discount_thb (baht of later spend per 1 baht of discount) |
+| discount_rate | calc | discount_thb ÷ (bill_total_thb + discount_thb) |
+| in_campaign_map | calc | true if the promotion is in campaign_map |
+| export_date | load | 2026-12-06 |
+| period | load | all |
+| followup_days | load | 30 |

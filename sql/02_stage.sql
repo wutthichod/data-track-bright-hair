@@ -244,3 +244,87 @@ SELECT
   content_delivered,
   _row_num, _source_file
 FROM raw.sponsorships;
+
+-- ── hub marketing (Bright Hub exports) ────────────────────────────────
+-- Attribution (Hub): booking -> last link/channel before booking; new customer -> first
+-- link; link visitors = cookie-consented only.
+-- Hub channel label -> short key (shared by booking channels and signup answers)
+CREATE OR REPLACE TEMP MACRO hub_channel_key(x) AS CASE clean_text(x)
+  WHEN 'LINE OA' THEN 'line_oa'            WHEN 'Walk-in หน้าร้าน' THEN 'walk_in'
+  WHEN 'โทร' THEN 'phone'                  WHEN 'Facebook (ไม่จ่าย)' THEN 'facebook_organic'
+  WHEN 'Instagram (ไม่จ่าย)' THEN 'instagram_organic' WHEN 'TikTok (ไม่จ่าย)' THEN 'tiktok_organic'
+  WHEN 'Google ค้นหา (ไม่จ่าย)' THEN 'google_search_organic' WHEN 'เข้าเว็บตรง' THEN 'web_direct'
+  WHEN 'เพื่อนแนะนำ / เว็บอื่น' THEN 'referral_other_web' WHEN 'สปอนเซอร์ / บูธ' THEN 'sponsor_booth'
+  WHEN 'อื่น ๆ' THEN 'other'
+  ELSE 'unmapped' END;
+
+CREATE OR REPLACE TABLE stg.hub_tracked_links AS
+SELECT
+  _row_num                                  AS link_row_id,
+  clean_text("แคมเปญ")                            AS link_campaign,       -- marketing post/ad name, NOT a POS promotion
+  clean_text("ลิงก์")                  AS link_placement,
+  clean_text("ลิงก์สั้น")                           AS short_url,
+  regexp_extract("ลิงก์สั้น", '/(t|go)/([^/?#]+)', 2) AS link_code,
+  CASE WHEN "แคมเปญ" ILIKE '%tiktok%'                      THEN 'tiktok'
+       WHEN "แคมเปญ" ILIKE '%meta%' OR "แคมเปญ" ILIKE '%facebook%' OR "แคมเปญ" ILIKE '%fb%'
+         OR "แคมเปญ" ILIKE '%wed bc%'                        THEN 'facebook'
+       WHEN "แคมเปญ" ILIKE '%ig%' OR "แคมเปญ" ILIKE '%instagram%' THEN 'instagram'
+       WHEN "แคมเปญ" ILIKE '%line%'                         THEN 'line'
+       WHEN "แคมเปญ" ILIKE '%google%'                       THEN 'google'
+       WHEN "แคมเปญ" ILIKE '%chatgpt%'                      THEN 'chatgpt'
+       WHEN "แคมเปญ" ILIKE '%sponsor%' OR "แคมเปญ" ILIKE '%cunex%' THEN 'sponsor_partner'
+       ELSE 'other' END                     AS platform_guess,      -- from the name only; export has no channel column
+  ("แคมเปญ" ILIKE '%ads%' OR "แคมเปญ" ILIKE '%แอด%') AS is_paid_ad_link,
+  "คลิก"      AS clicks,
+  "ผู้เข้าชม"  AS visitors_cookie,                                    -- cookie-consented visitors only
+  "สมัคร"     AS signups,
+  "จอง"       AS bookings,                                            -- last-touch link before booking
+  "มาจริง"     AS visits,
+  "ยอดขาย 90 วัน" AS revenue_90d_thb,
+  DATE '2026-12-06'  AS export_date, 'all' AS period, 90 AS followup_days,
+  _row_num, _source_file
+FROM raw.hub_tracked_links;
+
+CREATE OR REPLACE TABLE stg.hub_booking_channels AS
+SELECT
+  hub_channel_key("ช่องทาง") AS channel, clean_text("ช่องทาง") AS channel_th,
+  "จอง" AS bookings, "จองออนไลน์" AS bookings_online, "มาจริง" AS visits,
+  "ยกเลิก/ไม่มา" AS cancelled_no_show, "ลูกค้าใหม่" AS new_customers, "ลูกค้า" AS customers,
+  "ยอดขาย 30 วัน" AS revenue_30d_thb,
+  DATE '2026-12-06' AS export_date, '2026' AS period, 30 AS followup_days,
+  _row_num, _source_file
+FROM raw.hub_booking_channels;
+
+CREATE OR REPLACE TABLE stg.hub_signup_heard_from AS
+SELECT
+  CASE clean_text("ช่องทาง")
+    WHEN 'เดินผ่าน / อยู่ใกล้' THEN 'walk_by_nearby'   WHEN 'เพื่อนแนะนำ' THEN 'friend_referral'
+    WHEN 'TikTok' THEN 'tiktok'                       WHEN 'Instagram' THEN 'instagram'
+    WHEN 'ค้นหาใน Google' THEN 'google_search'          WHEN 'Facebook' THEN 'facebook'
+    WHEN 'สปอนเซอร์ / บูธ / อีเวนต์' THEN 'sponsor_booth_event'
+    WHEN 'แอป / คูปองพาร์ทเนอร์' THEN 'partner_app_coupon' WHEN 'Google Maps' THEN 'google_maps'
+    WHEN 'อินฟลูเอนเซอร์ / รีวิว' THEN 'influencer_review' WHEN 'ChatGPT / AI' THEN 'ai_assistant'
+    WHEN 'อื่นๆ' THEN 'other'
+    WHEN 'ลูกค้าเก่าของร้าน' THEN 'existing_customer'   WHEN 'ตามช่างประจำมา' THEN 'followed_stylist'
+    ELSE 'unmapped' END                       AS heard_from,
+  clean_text("ช่องทาง")                             AS heard_from_th,
+  "คน"                                        AS members,           -- multi-select: sums exceed respondents
+  coalesce(clean_text("ช่องทาง"), '') NOT IN ('ลูกค้าเก่าของร้าน', 'ตามช่างประจำมา') AS is_marketing_source,
+  DATE '2026-12-06' AS export_date, '2026' AS period,
+  _row_num, _source_file
+FROM raw.hub_signup_heard_from;
+
+CREATE OR REPLACE TABLE stg.hub_promo_results AS
+SELECT
+  CASE clean_text("ประเภท")
+    WHEN 'ส่วนลดหน้าร้าน / ระบุเอง' THEN 'store_discount' WHEN 'สิทธิ์สมาชิก' THEN 'member_benefit'
+    WHEN 'ส่วนลดแพ็กเกจ' THEN 'package'               WHEN 'คูปอง / รางวัล' THEN 'coupon_reward'
+    ELSE 'unmapped' END                         AS kind,              -- same keys as stg.promotions.kind
+  clean_text("ประเภท")                               AS kind_th,
+  "โปร / แคมเปญ"                               AS campaign_raw,
+  clean_text("โปร / แคมเปญ")                          AS campaign,
+  "ครั้ง" AS uses, "ลูกค้า" AS customers, "ส่วนลด" AS discount_thb, "ยอดบิล" AS bill_total_thb,
+  "ใช้จ่ายต่อ 30 วัน" AS spend_next_30d_thb,
+  DATE '2026-12-06' AS export_date, 'all' AS period, 30 AS followup_days,
+  _row_num, _source_file
+FROM raw.hub_promo_results;

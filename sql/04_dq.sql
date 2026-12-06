@@ -54,7 +54,10 @@ SELECT * FROM (VALUES
   ('M01','promotions',     'campaign exists in campaign_map',                     'error','fix'),
   ('M02','campaign_map',   'campaign_family / goal are valid values',             'error','fix'),
   ('M03','stg',            'no unmapped code values',                             'error','fix'),
-  ('M04','campaign_map',   'campaign key is unique in seed',                      'error','fix')
+  ('M04','campaign_map',   'campaign key is unique in seed',                      'error','fix'),
+  -- Bright Hub marketing exports
+  ('H01','hub_promo_results', 'Hub promo name exists in campaign_map',              'warn', 'flag'),
+  ('H02','hub_tracked_links', 'link has clicks but no cookie visitor (result not measurable)', 'info', 'flag')
 ) t(rule_id, table_name, description, severity, default_action);
 
 -- ── 4.2 Issues: every check returns (rule_id, record_key, observed, expected) ──
@@ -251,7 +254,22 @@ SELECT 'M03', 'sponsorships.' || col || ' ' || coalesce(v, 'NULL'), count(*)::VA
   GROUP BY ALL
 UNION ALL
 SELECT 'M04', campaign, count(*)::VARCHAR, '1'
-  FROM stg.campaign_map GROUP BY campaign HAVING count(*) > 1;
+  FROM stg.campaign_map GROUP BY campaign HAVING count(*) > 1
+UNION ALL
+SELECT 'M03', 'hub_booking_channels.channel ' || coalesce(channel_th, 'NULL'), count(*)::VARCHAR, 'mapped'
+  FROM stg.hub_booking_channels WHERE channel = 'unmapped' GROUP BY ALL
+UNION ALL
+SELECT 'M03', 'hub_signup_heard_from.heard_from ' || coalesce(heard_from_th, 'NULL'), count(*)::VARCHAR, 'mapped'
+  FROM stg.hub_signup_heard_from WHERE heard_from = 'unmapped' GROUP BY ALL
+UNION ALL
+SELECT 'M03', 'hub_promo_results.kind ' || coalesce(kind_th, 'NULL'), count(*)::VARCHAR, 'mapped'
+  FROM stg.hub_promo_results WHERE kind = 'unmapped' GROUP BY ALL
+UNION ALL
+SELECT 'H01', h.campaign, h.uses::VARCHAR || ' uses', 'in campaign_map'
+  FROM stg.hub_promo_results h ANTI JOIN stg.campaign_map m USING (campaign)
+UNION ALL
+SELECT 'H02', coalesce(link_code, link_campaign), clicks::VARCHAR || ' clicks', '>= 1 visitor'
+  FROM stg.hub_tracked_links WHERE clicks > 0 AND coalesce(visitors_cookie, 0) = 0;
 
 -- ── 4.3 Summary ───────────────────────────────────────────────────────
 CREATE OR REPLACE TABLE stg.dq_summary AS
