@@ -1,6 +1,8 @@
 # Bright Hub exports vs case-study CSV (export 2026-12-06)
 
-Raw files: `data/hub_raw/2026-12-06/` (git-ignored, same rule as `Bright-Case-Study-Dataset*`). Inventory + checksums: `data/hub_manifest.csv` (`python3 script/hub_manifest.py`).
+Raw files: `data/hub/` (git-ignored; shared with the team outside git; file names follow the shared `data/` folder). Inventory + checksums: `data/hub_manifest.csv` (`python3 script/hub_manifest.py`).
+
+Note: `data/hub/` POS files are the morning export (data to 2026-11-28). The row counts below come from an afternoon export of the same day (data to 2026-12-05), kept in `data/hub/_snapshot_2026-12-06_pm/`. Conclusions are the same.
 
 ## 1. POS exports — same data as the case study, plus 5 extra weeks
 
