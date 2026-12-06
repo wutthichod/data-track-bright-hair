@@ -5,3 +5,5 @@ export/
 Bright-Case-Study-Dataset*
 ~$*
 .DS_Store
+# Bright Hub exports (raw business data, not for redistribution)
+data/hub_raw/
