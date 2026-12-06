@@ -192,7 +192,8 @@ SELECT
   "Total Money"                               AS total_money_thb,
   days                                        AS days_recorded,
   _row_num, _source_file
-FROM raw.channels;
+FROM raw.channels
+WHERE ym_to_date(ym) <= DATE '2026-10-01';   -- Hub export has 2026-11; study period ends 2026-10
 
 -- ── marketing_ads ─────────────────────────────────────────────────────
 CREATE OR REPLACE TABLE stg.marketing_ads AS

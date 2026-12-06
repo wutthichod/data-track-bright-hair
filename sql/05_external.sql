@@ -1,6 +1,6 @@
 -- 05_external.sql : outside factors per calendar day (holidays, Chula calendar,
 -- campus events, weather). One row per date, 2022-08-01 .. 2026-10-31.
--- Source: dim_date_external.csv (+ dim_date_external_datadict.csv for meanings).
+-- Source: data/external/dim_date_external.csv (+ dim_date_external_datadict.csv for meanings).
 -- Also adds X* data-quality rules to stg.dq_rules / stg.dq_issues and rebuilds
 -- stg.dq_summary, so 04_dq.sql must have run first (run.py runs files in order).
 BEGIN TRANSACTION;
@@ -10,7 +10,7 @@ CREATE OR REPLACE TABLE raw.dim_date_external AS
 SELECT * RENAME (filename AS _source_file),
        row_number() OVER () AS _row_num,
        now()               AS _loaded_at
-FROM read_csv('dim_date_external.csv', header=true, delim=',', quote='"', escape='"',
+FROM read_csv('data/external/dim_date_external.csv', header=true, delim=',', quote='"', escape='"',
               filename=true, columns={
   -- calendar
   'date':'DATE', 'ym':'VARCHAR', 'dow':'INTEGER', 'weekday':'VARCHAR',

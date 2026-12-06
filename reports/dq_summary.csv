@@ -1,7 +1,7 @@
 rule_id,severity,default_action,n_issues,table_name,description,examples
 C01,info,flag,29,bills,calendar day with no bills,2022-08-15 | 2022-12-31 | 2023-01-01 | 2023-03-26 | 2023-04-14
 C02,warn,flag,1,channels,month missing between first and last channel month,2023-12-01
-C03,warn,flag,15,channels,month only partially recorded (days < days in month),2023-08-01 | 2023-09-01 | 2023-11-01 | 2024-01-01 | 2024-04-01
+C03,warn,flag,12,channels,month only partially recorded (days < days in month),2023-08-01 | 2024-01-01 | 2024-04-01 | 2024-08-01 | 2024-12-01
 C04,warn,exclude,59,sponsorships,sponsorship has no month,101 | 105 | 128 | 228 | 262
 C05,info,flag,13929,bills,bill has no customer_id (customer gave no phone),B000001 | B000002 | B000003 | B000004 | B000005
 C06,info,flag,782,bills,bill has no staff (source said ไม่ระบุ),B000008 | B000010 | B000019 | B000020 | B000021
@@ -27,9 +27,9 @@ R02,warn,flag,99,bills,item_count = number of item rows or total qty,B003452 | B
 R03,error,flag,0,daily,daily revenue = sum(bill totals) (±1 THB),
 R04,error,flag,0,daily,daily bills = count(bills),
 R05,error,flag,1,monthly_summary,monthly revenue = sum(daily revenue) (±1 THB),2026-05-01
-R06,warn,flag,9,channels,booking channels sum to booking_total,2024-01-01 | 2024-03-01 | 2025-01-01 | 2025-05-01 | 2025-11-01
-R07,warn,flag,13,channels,total_money within 2% of monthly revenue,2023-09-01 | 2023-11-01 | 2024-01-01 | 2024-07-01 | 2025-02-01
-R08,warn,flag,8,channels,requested + non_requested = customers_total,2025-03-01 | 2025-07-01 | 2025-08-01 | 2026-02-01 | 2026-04-01
+R06,warn,flag,8,channels,booking channels sum to booking_total,2024-01-01 | 2024-03-01 | 2025-01-01 | 2025-11-01 | 2025-12-01
+R07,warn,flag,7,channels,total_money within 2% of monthly revenue,2024-07-01 | 2025-02-01 | 2025-08-01 | 2025-09-01 | 2026-04-01
+R08,warn,flag,3,channels,requested + non_requested = customers_total,2025-07-01 | 2025-08-01 | 2026-02-01
 R09,warn,flag,0,bills,sum(promo discounts) = bill discount (±1 THB),
 R10,error,flag,0,bill_items,item date = bill date,
 R11,warn,flag,0,daily,daily new_customers = count(first-visit bills),
