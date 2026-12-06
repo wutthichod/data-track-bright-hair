@@ -1,6 +1,18 @@
 # Mart tables — column guide
 
+| Table | What it is |
+|---|---|
+| fct_bill | Every bill, with its customer visit number, campaign, platform and data-quality flags |
+| fct_promo_use | Every promotion used on a bill, with campaign type and goal |
+| dim_customer | Every customer: when they first came, how they came, and whether they came back |
+| daily_features | Every day: shop totals plus calendar, holidays, Chula term, events and weather |
+| monthly_channels | Every month: shop totals plus booking channels, ad spend, sponsorships and campaign mix |
+
 ## fct_bill (1 row = 1 bill)
+
+One row for every bill (79,509). This is the main table. Use it for anything about
+sales, services, staff or visits. Each bill shows whether it was the customer's first
+visit, which campaign was used, and any data problems (`dq_` columns, true = problem).
 
 | Column | Meaning |
 |---|---|
@@ -46,6 +58,10 @@
 
 ## fct_promo_use (1 row = 1 promotion used on a bill)
 
+One row for every promotion use (18,479). A bill can have more than one. Use it to
+compare campaigns: how often each is used, how much discount it costs, and how many
+uses are on a customer's first visit (does it bring new customers?).
+
 | Column | Meaning |
 |---|---|
 | promo_use_id | Promotion use ID |
@@ -74,6 +90,10 @@
 
 ## dim_customer (1 row = 1 customer)
 
+One row for every customer with an ID (15,077). Use it for return rate: which first
+campaign or platform brings customers who come back. For fair return rates, leave out
+`is_warmup` customers and `is_censored_60d` / `is_censored_90d` customers.
+
 | Column | Meaning |
 |---|---|
 | customer_id | Customer ID |
@@ -100,6 +120,10 @@
 | dq_first_visit_unreliable | true if the first-visit info can't be trusted |
 
 ## daily_features (1 row = 1 day)
+
+One row for every day from 2022-08-01 to 2026-10-31 (1,553), including closed days.
+Use it to see how outside factors (rain, exams, holidays, events) change revenue and
+customers. Filter with `use_for_revenue_model` or `use_for_new_customer_model`.
 
 | Column | Meaning |
 |---|---|
@@ -187,6 +211,10 @@
 | season | hot (Mar–May), rainy (Jun–Oct), cool (Nov–Feb) |
 
 ## monthly_channels (1 row = 1 month)
+
+One row for every month from 2022-08 to 2026-10 (51). Use it for booking channels
+(LINE, phone, IG/FB, walk-in), ad spend and sponsorships over time. Booking data starts
+2023-07 and got more complete over time, so compare the `share_` columns, not raw counts.
 
 | Column | Meaning |
 |---|---|
