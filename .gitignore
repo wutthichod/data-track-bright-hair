@@ -7,3 +7,5 @@ Bright-Case-Study-Dataset*
 .DS_Store
 data/raw/
 data/hub/
+*.ipynb
+reports/

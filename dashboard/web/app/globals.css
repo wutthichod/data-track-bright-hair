@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+/* Bright palette: white page, orange-white tones, brown ink. Mirrors the Figma variables. */
+@theme {
+  --color-page: #faf8f6;
+  --color-surface: #ffffff;
+  --color-peach-50: #fff4ec;
+  --color-peach-100: #ffe8d6;
+  --color-peach-200: #ffce99;
+  --color-apricot: #ffb472;
+  --color-orange: #ff9644;
+  --color-orange-strong: #f27a1f;
+  --color-brown-700: #8a4b12;
+  --color-ink: #562f00;
+  --color-ink-muted: #7a5a3c;
+  --color-logo-ink: #1c1c1c;
+  --color-logo-orange: #ffa12b;
+
+  --font-sans: "Anuphan", ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  color: var(--color-ink);
+  background: var(--color-page);
+}
+
+body {
+  font-family: var(--font-sans);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+svg text {
+  font-family: var(--font-sans);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
